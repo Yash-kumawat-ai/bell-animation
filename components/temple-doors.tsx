@@ -1,7 +1,8 @@
 "use client"
 
 import { useState, useCallback, useRef, useEffect } from "react"
-import { motion, AnimatePresence, useAnimation } from "framer-motion"
+import { motion, useAnimation } from "framer-motion"
+import { playBellSound, spawnBellRipple, showFloatingText, startAmbientAtmosphere, addCustomKeyframes } from "@/lib/temple-utils"
 
 interface GodSlide {
   id: number
@@ -71,55 +72,106 @@ const godSlides: GodSlide[] = [
 ]
 
 export function TempleDoors() {
-  const [isOpen, setIsOpen] = useState(false)
   const [currentSlide, setCurrentSlide] = useState(0)
   const [isTransitioning, setIsTransitioning] = useState(false)
-  const [showLight, setShowLight] = useState(false)
+  const [isArtiSpinning, setIsArtiSpinning] = useState(false)
+  const [aartiProgress, setAartiProgress] = useState(0)
+  const [aartiSeconds, setAartiSeconds] = useState(0)
   const leftDoorControls = useAnimation()
   const rightDoorControls = useAnimation()
   const containerRef = useRef<HTMLDivElement>(null)
   const touchStartY = useRef(0)
   const lastScrollTime = useRef(0)
+  const aartiIntervalRef = useRef<NodeJS.Timeout | null>(null)
+
+  const AARTI_DURATION = 108
+
+  useEffect(() => {
+    addCustomKeyframes()
+    startAmbientAtmosphere()
+
+    // Open doors on mount
+    openDoors()
+
+    // Touch handling
+    const handleTouchStart = (e: TouchEvent) => {
+      touchStartY.current = e.touches[0].clientY
+    }
+
+    const handleTouchEnd = (e: TouchEvent) => {
+      const touchEndY = e.changedTouches[0].clientY
+      const diff = touchStartY.current - touchEndY
+
+      if (Math.abs(diff) > 50) {
+        if (diff > 0) {
+          navigateSlide("next")
+        } else {
+          navigateSlide("prev")
+        }
+      }
+    }
+
+    const handleWheel = (e: WheelEvent) => {
+      e.preventDefault()
+      const now = Date.now()
+      if (now - lastScrollTime.current < 1000) return
+      lastScrollTime.current = now
+
+      if (e.deltaY > 0) {
+        navigateSlide("next")
+      } else {
+        navigateSlide("prev")
+      }
+    }
+
+    if (containerRef.current) {
+      containerRef.current.addEventListener("touchstart", handleTouchStart)
+      containerRef.current.addEventListener("touchend", handleTouchEnd)
+      containerRef.current.addEventListener("wheel", handleWheel, { passive: false })
+    }
+
+    return () => {
+      if (containerRef.current) {
+        containerRef.current.removeEventListener("touchstart", handleTouchStart)
+        containerRef.current.removeEventListener("touchend", handleTouchEnd)
+        containerRef.current.removeEventListener("wheel", handleWheel)
+      }
+    }
+  }, [])
 
   const openDoors = useCallback(async () => {
-    if (isTransitioning) return
-    setShowLight(true)
-
     await Promise.all([
       leftDoorControls.start({
-        rotateY: -85,
-        transition: { duration: 0.6, ease: "easeOut" },
+        rotateY: -88,
+        transition: { duration: 0.7, ease: "easeOut" },
       }),
       rightDoorControls.start({
-        rotateY: 85,
-        transition: { duration: 0.6, ease: "easeOut" },
+        rotateY: 88,
+        transition: { duration: 0.7, ease: "easeOut" },
       }),
     ])
+  }, [leftDoorControls, rightDoorControls])
 
-    setIsOpen(true)
-    setTimeout(() => setShowLight(false), 800)
-  }, [isTransitioning, leftDoorControls, rightDoorControls])
+  const closeDoors = useCallback(async () => {
+    await Promise.all([
+      leftDoorControls.start({
+        rotateY: 0,
+        transition: { duration: 0.5, ease: "easeIn" },
+      }),
+      rightDoorControls.start({
+        rotateY: 0,
+        transition: { duration: 0.5, ease: "easeIn" },
+      }),
+    ])
+  }, [leftDoorControls, rightDoorControls])
 
   const navigateSlide = useCallback(
     async (direction: "next" | "prev") => {
-      if (isTransitioning) return
+      if (isTransitioning || isArtiSpinning) return
       setIsTransitioning(true)
 
       // Close doors
-      await Promise.all([
-        leftDoorControls.start({
-          rotateY: 0,
-          transition: { duration: 0.5, ease: "easeIn" },
-        }),
-        rightDoorControls.start({
-          rotateY: 0,
-          transition: { duration: 0.5, ease: "easeIn" },
-        }),
-      ])
-
-      setIsOpen(false)
-
-      // Wait for doors to close
+      await closeDoors()
       await new Promise((resolve) => setTimeout(resolve, 400))
 
       // Change content
@@ -128,403 +180,223 @@ export function TempleDoors() {
         return prev === 0 ? godSlides.length - 1 : prev - 1
       })
 
-      // Light burst
-      setShowLight(true)
-
-      // Open doors again
-      await Promise.all([
-        leftDoorControls.start({
-          rotateY: -85,
-          transition: { duration: 0.6, ease: "easeOut" },
-        }),
-        rightDoorControls.start({
-          rotateY: 85,
-          transition: { duration: 0.6, ease: "easeOut" },
-        }),
-      ])
-
-      setIsOpen(true)
-      setTimeout(() => setShowLight(false), 600)
+      // Open doors
+      await openDoors()
       setIsTransitioning(false)
     },
-    [isTransitioning, leftDoorControls, rightDoorControls]
+    [isTransitioning, isArtiSpinning, closeDoors, openDoors]
   )
 
-  // Navigate directly to specific slide (for dot click)
   const navigateToSlide = useCallback(
     async (index: number) => {
-      if (isTransitioning || index === currentSlide) return
+      if (isTransitioning || index === currentSlide || isArtiSpinning) return
       setIsTransitioning(true)
 
-      // Close doors
-      await Promise.all([
-        leftDoorControls.start({
-          rotateY: 0,
-          transition: { duration: 0.5, ease: "easeIn" },
-        }),
-        rightDoorControls.start({
-          rotateY: 0,
-          transition: { duration: 0.5, ease: "easeIn" },
-        }),
-      ])
-
-      setIsOpen(false)
-
-      // Wait for doors to close
+      await closeDoors()
       await new Promise((resolve) => setTimeout(resolve, 400))
 
-      // Change content
       setCurrentSlide(index)
 
-      // Light burst
-      setShowLight(true)
-
-      // Open doors again
-      await Promise.all([
-        leftDoorControls.start({
-          rotateY: -85,
-          transition: { duration: 0.6, ease: "easeOut" },
-        }),
-        rightDoorControls.start({
-          rotateY: 85,
-          transition: { duration: 0.6, ease: "easeOut" },
-        }),
-      ])
-
-      setIsOpen(true)
-      setTimeout(() => setShowLight(false), 600)
+      await openDoors()
       setIsTransitioning(false)
     },
-    [isTransitioning, currentSlide, leftDoorControls, rightDoorControls]
+    [isTransitioning, currentSlide, isArtiSpinning, closeDoors, openDoors]
   )
 
-  // Handle scroll/swipe for navigation
-  useEffect(() => {
-    const container = containerRef.current
-    if (!container) return
-
-    const handleWheel = (e: WheelEvent) => {
-      e.preventDefault()
-      const now = Date.now()
-      if (now - lastScrollTime.current < 2000) return
-      lastScrollTime.current = now
-
-      if (!isOpen) {
-        openDoors()
-        return
-      }
-
-      if (e.deltaY > 30) {
-        navigateSlide("next")
-      } else if (e.deltaY < -30) {
-        navigateSlide("prev")
-      }
+  const startAarti = useCallback(() => {
+    if (isArtiSpinning) {
+      // Stop aarti
+      if (aartiIntervalRef.current) clearInterval(aartiIntervalRef.current)
+      setIsArtiSpinning(false)
+      setAartiSeconds(0)
+      setAartiProgress(0)
+      return
     }
 
-    const handleTouchStart = (e: TouchEvent) => {
-      touchStartY.current = e.touches[0].clientY
-    }
+    // Start aarti
+    setIsArtiSpinning(true)
+    playBellSound()
 
-    const handleTouchEnd = (e: TouchEvent) => {
-      const now = Date.now()
-      if (now - lastScrollTime.current < 2000) return
-      lastScrollTime.current = now
+    let seconds = 0
+    aartiIntervalRef.current = setInterval(() => {
+      seconds++
+      const progress = (seconds / AARTI_DURATION) * 100
+      setAartiProgress(progress)
+      setAartiSeconds(seconds)
 
-      const deltaY = touchStartY.current - e.changedTouches[0].clientY
-
-      if (!isOpen) {
-        openDoors()
-        return
+      if (seconds >= AARTI_DURATION) {
+        if (aartiIntervalRef.current) clearInterval(aartiIntervalRef.current)
+        setIsArtiSpinning(false)
+        showFloatingText("✨ Aarti Complete! ✨")
+        setAartiSeconds(0)
+        setAartiProgress(0)
       }
+    }, 1000)
+  }, [isArtiSpinning])
 
-      if (Math.abs(deltaY) > 50) {
-        if (deltaY > 0) {
-          navigateSlide("next")
-        } else {
-          navigateSlide("prev")
-        }
-      }
-    }
+  const ringBell = useCallback((side: "left" | "right") => {
+    const bellElement = document.getElementById(`bell-${side}`)
+    if (!bellElement) return
 
-    container.addEventListener("wheel", handleWheel, { passive: false })
-    container.addEventListener("touchstart", handleTouchStart, { passive: true })
-    container.addEventListener("touchend", handleTouchEnd, { passive: true })
+    // Swing animation
+    bellElement.classList.remove("ringing")
+    void bellElement.offsetWidth
+    bellElement.classList.add("ringing")
 
-    return () => {
-      container.removeEventListener("wheel", handleWheel)
-      container.removeEventListener("touchstart", handleTouchStart)
-      container.removeEventListener("touchend", handleTouchEnd)
-    }
-  }, [isOpen, navigateSlide, openDoors])
+    // Play sound
+    playBellSound()
+
+    // Ripple effect
+    spawnBellRipple(bellElement)
+
+    // Floating text
+    showFloatingText("+2 🪙", bellElement)
+
+    // Remove class after animation
+    bellElement.addEventListener(
+      "animationend",
+      () => {
+        bellElement.classList.remove("ringing")
+      },
+      { once: true }
+    )
+  }, [])
 
   const currentGod = godSlides[currentSlide]
 
   return (
     <div
       ref={containerRef}
-      className="relative w-full max-w-lg mx-auto overflow-hidden"
-      style={{ perspective: "1200px", aspectRatio: "3/4" }}
+      className="relative w-full h-screen bg-gradient-to-b from-amber-50 via-yellow-50 to-orange-50 overflow-hidden"
     >
-      {/* Inner content (behind doors) */}
-      <div
-        className="absolute inset-0 flex flex-col items-center justify-center"
-        style={{
-          background: "radial-gradient(ellipse at center, #fff8e1 0%, #ffecb3 30%, #ffe082 60%, #1a0f00 100%)",
-        }}
-      >
-        {/* Bright light burst */}
-        <AnimatePresence>
-          {showLight && (
-            <motion.div
-              className="absolute inset-0 z-10"
-              style={{
-                background: "radial-gradient(circle at center, rgba(255,255,255,0.95) 0%, rgba(255,215,0,0.6) 30%, transparent 70%)",
-              }}
-              initial={{ opacity: 0, scale: 0.5 }}
-              animate={{ opacity: 1, scale: 1.5 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.8 }}
-            />
-          )}
-        </AnimatePresence>
+      {/* Background glow */}
+      <div className="temple-arch-glow absolute inset-0" />
 
-        {/* God image and content */}
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={currentGod.id}
-            className="relative z-20 flex flex-col items-center gap-2 px-4 text-center"
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -30 }}
-            transition={{ duration: 0.5, delay: 0.3 }}
-          >
-            {/* God Image */}
-            <motion.div
-              className="relative"
-              animate={{
-                y: [0, -5, 0],
-              }}
-              transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
-            >
-              {/* Divine glow behind image */}
-              <div
-                className="absolute inset-0 -m-4 rounded-full blur-xl"
-                style={{
-                  background: "radial-gradient(circle, rgba(255,215,0,0.4) 0%, rgba(255,140,0,0.2) 50%, transparent 70%)",
-                }}
-              />
-              <img
-                src={currentGod.image}
-                alt={currentGod.name}
-                className="w-44 h-44 object-contain drop-shadow-2xl relative z-10"
-              />
-            </motion.div>
-
-            {/* God Name */}
-            <h2
-              className="text-xl font-bold tracking-wide mt-2"
-              style={{ color: "#8B4513", textShadow: "0 0 20px rgba(255,215,0,0.5)" }}
-            >
-              {currentGod.name}
-            </h2>
-
-            {/* Mantra */}
-            <p
-              className="text-sm font-semibold"
-              style={{ color: "#b8860b", fontStyle: "italic" }}
-            >
-              {currentGod.mantra}
-            </p>
-
-            {/* Description */}
-            <p className="text-xs max-w-xs mt-1" style={{ color: "#a0522d" }}>
-              {currentGod.description}
-            </p>
-
-            {/* Slide indicator - clickable dots */}
-            <div className="flex gap-2 mt-3">
-              {godSlides.map((_, i) => (
-                <button
-                  key={i}
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    navigateToSlide(i)
-                  }}
-                  className="rounded-full transition-all duration-300 cursor-pointer hover:opacity-80"
-                  style={{
-                    width: i === currentSlide ? "10px" : "6px",
-                    height: i === currentSlide ? "10px" : "6px",
-                    background: i === currentSlide ? "#FFD700" : "transparent",
-                    border: i === currentSlide ? "none" : "1.5px solid #daa520",
-                    transform: i === currentSlide ? "scale(1)" : "scale(1)",
-                  }}
-                  aria-label={`Go to ${godSlides[i].name}`}
-                />
-              ))}
-            </div>
-          </motion.div>
-        </AnimatePresence>
-
-        {/* Floating particles */}
-        {isOpen &&
-          Array.from({ length: 8 }).map((_, i) => (
-            <motion.div
-              key={`particle-${i}`}
-              className="absolute rounded-full"
-              style={{
-                width: 3 + Math.random() * 4,
-                height: 3 + Math.random() * 4,
-                background: "rgba(255,215,0,0.7)",
-                left: `${20 + Math.random() * 60}%`,
-                top: `${20 + Math.random() * 60}%`,
-              }}
-              animate={{
-                y: [0, -30 - Math.random() * 40],
-                opacity: [0.7, 0],
-                scale: [1, 0],
-              }}
-              transition={{
-                duration: 2 + Math.random() * 2,
-                repeat: Infinity,
-                delay: Math.random() * 2,
-              }}
-            />
-          ))}
+      {/* Side Bells */}
+      <div id="bell-left" className="bell-assembly bell-assembly-left cursor-pointer" onClick={() => ringBell("left")}>
+        <div className="bell-chain">
+          <div className="chain-link" />
+          <div className="chain-link" />
+          <div className="chain-link" />
+        </div>
+        <div className="bell-body">
+          <div className="bell-dome" />
+          <div className="bell-skirt" />
+          <div className="bell-rim" />
+          <div className="bell-clapper" />
+        </div>
+        <div className="bell-garland">🌼🌸🌼</div>
       </div>
 
-      {/* LEFT DOOR */}
-      <motion.div
-        className="absolute top-0 left-0 w-1/2 h-full cursor-pointer z-30"
-        style={{
-          transformOrigin: "left center",
-          transformStyle: "preserve-3d",
-          backfaceVisibility: "hidden",
-        }}
-        animate={leftDoorControls}
-        onClick={() => {
-          if (!isOpen) openDoors()
-        }}
-      >
-        <div
-          className="w-full h-full relative overflow-hidden"
-          style={{
-            backgroundImage: "url(/images/temple-door.png)",
-            backgroundSize: "200% 100%",
-            backgroundPosition: "left center",
-          }}
-        >
-          <div
-            className="absolute top-0 right-0 w-4 h-full"
-            style={{
-              background: "linear-gradient(to left, rgba(0,0,0,0.4), transparent)",
-            }}
-          />
+      <div id="bell-right" className="bell-assembly bell-assembly-right cursor-pointer" onClick={() => ringBell("right")}>
+        <div className="bell-chain">
+          <div className="chain-link" />
+          <div className="chain-link" />
+          <div className="chain-link" />
         </div>
-      </motion.div>
-
-      {/* RIGHT DOOR */}
-      <motion.div
-        className="absolute top-0 right-0 w-1/2 h-full cursor-pointer z-30"
-        style={{
-          transformOrigin: "right center",
-          transformStyle: "preserve-3d",
-          backfaceVisibility: "hidden",
-        }}
-        animate={rightDoorControls}
-        onClick={() => {
-          if (!isOpen) openDoors()
-        }}
-      >
-        <div
-          className="w-full h-full relative overflow-hidden"
-          style={{
-            backgroundImage: "url(/images/temple-door.png)",
-            backgroundSize: "200% 100%",
-            backgroundPosition: "right center",
-          }}
-        >
-          <div
-            className="absolute top-0 left-0 w-4 h-full"
-            style={{
-              background: "linear-gradient(to right, rgba(0,0,0,0.4), transparent)",
-            }}
-          />
+        <div className="bell-body">
+          <div className="bell-dome" />
+          <div className="bell-skirt" />
+          <div className="bell-rim" />
+          <div className="bell-clapper" />
         </div>
-      </motion.div>
+        <div className="bell-garland">🌼🌸🌼</div>
+      </div>
 
-      {/* Door frame shadow overlay when open */}
-      <AnimatePresence>
-        {isOpen && (
-          <motion.div
-            className="absolute inset-0 z-20 pointer-events-none"
-            style={{
-              boxShadow: "inset 0 0 60px rgba(0,0,0,0.5)",
-            }}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-          />
-        )}
-      </AnimatePresence>
+      {/* Gate Wrapper */}
+      <div className="gate-wrapper relative h-full">
+        {/* Left Door */}
+        <motion.div animate={leftDoorControls} className="gate-door gate-left absolute left-0 top-0 w-1/2 h-full">
+          <svg viewBox="0 0 100 200" className="w-full h-full">
+            <rect width="100" height="200" fill="url(#doorGradient)" />
+            <circle cx="50" cy="50" r="8" fill="#c8860a" opacity="0.6" />
+            <circle cx="50" cy="150" r="8" fill="#c8860a" opacity="0.6" />
+            <defs>
+              <linearGradient id="doorGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stopColor="#8B4513" />
+                <stop offset="50%" stopColor="#A0522D" />
+                <stop offset="100%" stopColor="#8B4513" />
+              </linearGradient>
+            </defs>
+          </svg>
+        </motion.div>
 
-      {/* Tap instruction */}
-      <AnimatePresence>
-        {!isOpen && !isTransitioning && (
-          <motion.div
-            className="absolute bottom-8 left-0 right-0 z-40 flex flex-col items-center gap-1"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-          >
-            <motion.p
-              className="text-xs tracking-widest uppercase font-medium"
-              style={{
-                color: "#ffd700",
-                textShadow: "0 2px 4px rgba(0,0,0,0.8)",
-              }}
-              animate={{ opacity: [0.5, 1, 0.5] }}
-              transition={{ duration: 2, repeat: Infinity }}
+        {/* Right Door */}
+        <motion.div
+          animate={rightDoorControls}
+          className="gate-door gate-right absolute right-0 top-0 w-1/2 h-full"
+        >
+          <svg viewBox="0 0 100 200" className="w-full h-full">
+            <rect width="100" height="200" fill="url(#doorGradient)" />
+            <circle cx="50" cy="50" r="8" fill="#c8860a" opacity="0.6" />
+            <circle cx="50" cy="150" r="8" fill="#c8860a" opacity="0.6" />
+          </svg>
+        </motion.div>
+
+        {/* Deity Content */}
+        <div className="absolute inset-0 flex flex-col items-center justify-center perspective z-5">
+          {/* Aura glow */}
+          <div className="deity-aura" />
+
+          {/* Deity Image Container */}
+          <div className="deity-image-container">
+            <img src={currentGod.image} alt={currentGod.name} className="deity-image" />
+          </div>
+
+          {/* Aarti Orbit */}
+          <div className="aarti-orbit-container" id="aartiOrbit">
+            <div className={`aarti-thali ${isArtiSpinning ? "spinning" : ""}`}>
+              <img src="/images/aarti-thali.png" alt="Aarti Thali" />
+              <div className="flame-glow" />
+            </div>
+          </div>
+
+          {/* Deity Info */}
+          <div className="absolute bottom-24 text-center">
+            <h2 className="text-2xl font-bold text-amber-900 mb-2">{currentGod.name}</h2>
+            <p className="text-lg text-amber-700 italic mb-2">{currentGod.mantra}</p>
+            <p className="text-base text-amber-600">{currentGod.description}</p>
+          </div>
+
+          {/* Aarti Button */}
+          <div className="absolute bottom-8 flex flex-col items-center gap-2">
+            <button
+              onClick={startAarti}
+              className="px-6 py-2 bg-gradient-to-r from-amber-400 to-yellow-400 rounded-full text-amber-900 font-bold hover:shadow-lg transition-shadow"
             >
-              Tap or scroll to open
-            </motion.p>
-          </motion.div>
-        )}
-      </AnimatePresence>
+              {isArtiSpinning ? `AARTI... (${aartiSeconds}s)` : "TAP FOR AARTI"}
+            </button>
 
-      {/* Scroll hint when open */}
-      <AnimatePresence>
-        {isOpen && !isTransitioning && (
-          <motion.div
-            className="absolute bottom-3 left-0 right-0 z-40 flex flex-col items-center"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ delay: 0.8 }}
-          >
-            <motion.div
-              animate={{ y: [0, 6, 0] }}
-              transition={{ duration: 1.5, repeat: Infinity }}
-            >
-              <svg
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="#daa520"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M7 13l5 5 5-5" />
-                <path d="M7 7l5 5 5-5" />
-              </svg>
-            </motion.div>
-            <p className="text-xs" style={{ color: "#daa520", textShadow: "0 1px 3px rgba(0,0,0,0.5)" }}>
-              Scroll for next darshan
-            </p>
-          </motion.div>
-        )}
-      </AnimatePresence>
+            {/* Aarti Progress Bar */}
+            {isArtiSpinning && (
+              <div className="w-48 h-2 bg-amber-200 rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-gradient-to-r from-yellow-400 to-orange-400 transition-all duration-300"
+                  style={{ width: `${aartiProgress}%` }}
+                />
+              </div>
+            )}
+          </div>
+
+          {/* Slide Indicators */}
+          <div className="absolute bottom-2 flex gap-2">
+            {godSlides.map((_, i) => (
+              <button
+                key={i}
+                onClick={() => navigateToSlide(i)}
+                className="indicator-dot transition-all duration-300"
+                style={{
+                  width: i === currentSlide ? "10px" : "6px",
+                  height: i === currentSlide ? "10px" : "6px",
+                  background: i === currentSlide ? "#ffd700" : "transparent",
+                  border: i === currentSlide ? "none" : "1.5px solid #daa520",
+                }}
+                aria-label={`Go to ${godSlides[i].name}`}
+              />
+            ))}
+          </div>
+        </div>
+      </div>
     </div>
   )
 }

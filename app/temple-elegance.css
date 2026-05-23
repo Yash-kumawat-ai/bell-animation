@@ -1,0 +1,452 @@
+/* FIX 1: DEITY IMAGE STYLING - FULL BLEED WITH FLOATING EFFECT & GOLDEN AURA */
+.deity-image-container {
+  position: relative;
+  width: 100%;
+  height: 65vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.deity-aura {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 280px;
+  height: 280px;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(255, 220, 100, 0.45) 0%,
+    rgba(255, 180, 0, 0.20) 35%,
+    rgba(255, 140, 0, 0.08) 65%,
+    transparent 100%
+  );
+  animation: auraPulse 3s ease-in-out infinite;
+  z-index: 1;
+  pointer-events: none;
+}
+
+@keyframes auraPulse {
+  0%, 100% {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 0.8;
+  }
+  50% {
+    transform: translate(-50%, -50%) scale(1.12);
+    opacity: 1;
+  }
+}
+
+.deity-image {
+  position: relative;
+  width: 85%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  animation: deityFloat 4s ease-in-out infinite;
+  filter: drop-shadow(0 0 30px rgba(255, 200, 80, 0.5)) drop-shadow(0 0 60px rgba(255, 160, 0, 0.25));
+  z-index: 2;
+}
+
+@keyframes deityFloat {
+  0%, 100% {
+    transform: translateY(0px) scale(1);
+  }
+  50% {
+    transform: translateY(-10px) scale(1.01);
+  }
+}
+
+/* FIX 2: AARTI THALI - PERFECT CIRCULAR MOTION */
+.aarti-orbit-container {
+  position: absolute;
+  top: 35%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 0;
+  height: 0;
+  z-index: 20;
+  pointer-events: none;
+}
+
+.aarti-thali {
+  position: absolute;
+  width: 90px;
+  height: 90px;
+  offset-path: path('M 0,0 m -100,0 a 100,100 0 1,1 200,0 a 100,100 0 1,1 -200,0');
+  offset-rotate: auto 90deg;
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+
+.aarti-thali.spinning {
+  opacity: 1;
+  animation: aartiCircle 2.2s linear infinite;
+}
+
+@keyframes aartiCircle {
+  from {
+    offset-distance: 0%;
+  }
+  to {
+    offset-distance: 100%;
+  }
+}
+
+.aarti-thali img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 0 15px rgba(255, 160, 0, 0.9)) drop-shadow(0 0 30px rgba(255, 100, 0, 0.5));
+  animation: thaliGlow 0.8s ease-in-out infinite alternate;
+}
+
+@keyframes thaliGlow {
+  from {
+    filter: drop-shadow(0 0 10px rgba(255, 160, 0, 0.8)) drop-shadow(0 0 25px rgba(255, 100, 0, 0.4));
+  }
+  to {
+    filter: drop-shadow(0 0 20px rgba(255, 200, 0, 1)) drop-shadow(0 0 40px rgba(255, 130, 0, 0.7));
+  }
+}
+
+.flame-glow {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(255, 220, 100, 0.4) 0%,
+    rgba(255, 160, 0, 0.15) 50%,
+    transparent 70%
+  );
+  animation: flameGlowPulse 0.6s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+@keyframes flameGlowPulse {
+  from {
+    transform: translate(-50%, -50%) scale(0.9);
+    opacity: 0.7;
+  }
+  to {
+    transform: translate(-50%, -50%) scale(1.2);
+    opacity: 1;
+  }
+}
+
+/* FIX 3: TEMPLE GATES - 3D DOOR STYLING */
+.gate-wrapper {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  perspective: 1400px;
+  perspective-origin: 50% 40%;
+  overflow: hidden;
+}
+
+.gate-door {
+  position: absolute;
+  top: 0;
+  width: 50%;
+  height: 100%;
+  z-index: 10;
+  transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+  backface-visibility: hidden;
+  will-change: transform;
+}
+
+.gate-door img {
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+}
+
+.gate-left {
+  left: 0;
+  transform-origin: left center;
+  transform: rotateY(0deg);
+}
+
+.gate-right {
+  right: 0;
+  transform-origin: right center;
+  transform: rotateY(0deg);
+}
+
+.gate-left.closed {
+  transform: rotateY(-88deg);
+}
+
+.gate-right.closed {
+  transform: rotateY(88deg);
+}
+
+.gate-left::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 30px;
+  height: 100%;
+  background: linear-gradient(to right, transparent, rgba(0, 0, 0, 0.4));
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.gate-left.closing::after {
+  opacity: 1;
+}
+
+/* FIX 4: BELLS - BIGGER BRASS BELLS WITH SWING */
+.bell-assembly {
+  position: absolute;
+  top: 60px;
+  width: 75px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  z-index: 15;
+  transform-origin: top center;
+  transition: none;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.5));
+}
+
+.bell-assembly-left {
+  left: 8px;
+}
+
+.bell-assembly-right {
+  right: 8px;
+}
+
+@keyframes bellSwingLeft {
+  0% {
+    transform: rotate(0deg);
+  }
+  15% {
+    transform: rotate(-28deg);
+  }
+  30% {
+    transform: rotate(24deg);
+  }
+  45% {
+    transform: rotate(-18deg);
+  }
+  58% {
+    transform: rotate(14deg);
+  }
+  70% {
+    transform: rotate(-8deg);
+  }
+  80% {
+    transform: rotate(5deg);
+  }
+  90% {
+    transform: rotate(-2deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+.bell-assembly.ringing {
+  animation: bellSwingLeft 1.1s cubic-bezier(0.36, 0.07, 0.19, 0.97) forwards;
+}
+
+.bell-chain {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  margin-bottom: 4px;
+}
+
+.chain-link {
+  width: 10px;
+  height: 14px;
+  border: 2.5px solid #c8860a;
+  border-radius: 50%;
+  background: transparent;
+}
+
+.bell-body {
+  width: 60px;
+  height: 80px;
+  position: relative;
+}
+
+.bell-dome {
+  width: 60px;
+  height: 45px;
+  background: linear-gradient(135deg, #ffe066 0%, #c8860a 40%, #8b5e00 70%, #c8860a 100%);
+  border-radius: 50% 50% 0 0 / 60% 60% 0 0;
+  position: relative;
+  box-shadow: inset -6px -4px 12px rgba(0, 0, 0, 0.3), inset 4px 4px 8px rgba(255, 255, 200, 0.2);
+}
+
+.bell-skirt {
+  width: 70px;
+  height: 28px;
+  margin-left: -5px;
+  background: linear-gradient(180deg, #c8860a 0%, #ffd700 30%, #c8860a 60%, #8b5e00 100%);
+  border-radius: 0 0 35px 35px;
+  box-shadow: inset -4px -3px 8px rgba(0, 0, 0, 0.25);
+}
+
+.bell-rim {
+  width: 74px;
+  height: 8px;
+  margin-left: -7px;
+  margin-top: -4px;
+  background: linear-gradient(180deg, #ffe066 0%, #c8860a 50%, #8b5e00 100%);
+  border-radius: 4px;
+}
+
+.bell-clapper {
+  width: 6px;
+  height: 20px;
+  background: #8b5e00;
+  margin: 0 auto;
+  margin-top: -16px;
+  border-radius: 0 0 3px 3px;
+  position: relative;
+}
+
+.bell-clapper::after {
+  content: '';
+  width: 12px;
+  height: 12px;
+  background: radial-gradient(circle, #c8860a, #8b5e00);
+  border-radius: 50%;
+  position: absolute;
+  bottom: -6px;
+  left: -3px;
+}
+
+.bell-garland {
+  font-size: 14px;
+  margin-top: 3px;
+  letter-spacing: -2px;
+}
+
+.bell-ripple {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 0;
+  height: 0;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 215, 0, 0.7);
+  animation: bellRipple 1s ease-out forwards;
+  pointer-events: none;
+}
+
+@keyframes bellRipple {
+  from {
+    width: 10px;
+    height: 10px;
+    opacity: 1;
+    transform: translate(-50%, -50%);
+  }
+  to {
+    width: 120px;
+    height: 120px;
+    opacity: 0;
+    transform: translate(-50%, -50%);
+  }
+}
+
+/* FIX 5: AMBIENT ATMOSPHERE - FLOATING PARTICLES */
+@keyframes ambientRise {
+  0% {
+    transform: translateY(0) translateX(0px) rotate(0deg);
+    opacity: var(--op);
+  }
+  25% {
+    transform: translateY(-25vh) translateX(12px) rotate(15deg);
+  }
+  50% {
+    transform: translateY(-50vh) translateX(-8px) rotate(-10deg);
+  }
+  75% {
+    transform: translateY(-72vh) translateX(10px) rotate(20deg);
+    opacity: var(--op);
+  }
+  100% {
+    transform: translateY(-95vh) translateX(-5px) rotate(-5deg);
+    opacity: 0;
+  }
+}
+
+.ambient-particle {
+  position: fixed;
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* FIX 6: OFFERING FLOWERS - PETAL PHYSICS */
+@keyframes petalFall {
+  0% {
+    transform: translateX(0) translateY(0) rotate(0deg) scale(1);
+    opacity: 1;
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(var(--sway)) translateY(100vh) rotate(var(--rotation)) scale(0.1);
+    opacity: 0;
+  }
+}
+
+.petal {
+  position: fixed;
+  pointer-events: none;
+  z-index: 5;
+}
+
+/* Background inside arch - warm golden radial glow */
+.temple-arch-glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(255, 220, 100, 0.35) 0%,
+    rgba(255, 160, 0, 0.15) 40%,
+    rgba(255, 100, 0, 0.05) 70%,
+    transparent 100%
+  );
+  pointer-events: none;
+}
+
+/* Slide indicator dots - improved styling */
+.slide-indicators {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  padding: 16px 0;
+}
+
+.indicator-dot {
+  border-radius: 50%;
+  transition: all 0.3s ease;
+  cursor: pointer;
+}
+
+.indicator-dot:hover {
+  opacity: 0.8;
+}
