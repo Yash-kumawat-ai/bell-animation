@@ -87,12 +87,12 @@ export function TempleDoors() {
 
     await Promise.all([
       leftDoorControls.start({
-        rotateY: -75,
-        transition: { duration: 1.2, ease: [0.25, 0.46, 0.45, 0.94] },
+        rotateY: -85,
+        transition: { duration: 0.6, ease: "easeOut" },
       }),
       rightDoorControls.start({
-        rotateY: 75,
-        transition: { duration: 1.2, ease: [0.25, 0.46, 0.45, 0.94] },
+        rotateY: 85,
+        transition: { duration: 0.6, ease: "easeOut" },
       }),
     ])
 
@@ -109,11 +109,11 @@ export function TempleDoors() {
       await Promise.all([
         leftDoorControls.start({
           rotateY: 0,
-          transition: { duration: 0.5, ease: "easeInOut" },
+          transition: { duration: 0.5, ease: "easeIn" },
         }),
         rightDoorControls.start({
           rotateY: 0,
-          transition: { duration: 0.5, ease: "easeInOut" },
+          transition: { duration: 0.5, ease: "easeIn" },
         }),
       ])
 
@@ -134,12 +134,12 @@ export function TempleDoors() {
       // Open doors again
       await Promise.all([
         leftDoorControls.start({
-          rotateY: -75,
-          transition: { duration: 0.8, ease: [0.25, 0.46, 0.45, 0.94] },
+          rotateY: -85,
+          transition: { duration: 0.6, ease: "easeOut" },
         }),
         rightDoorControls.start({
-          rotateY: 75,
-          transition: { duration: 0.8, ease: [0.25, 0.46, 0.45, 0.94] },
+          rotateY: 85,
+          transition: { duration: 0.6, ease: "easeOut" },
         }),
       ])
 
@@ -148,6 +148,54 @@ export function TempleDoors() {
       setIsTransitioning(false)
     },
     [isTransitioning, leftDoorControls, rightDoorControls]
+  )
+
+  // Navigate directly to specific slide (for dot click)
+  const navigateToSlide = useCallback(
+    async (index: number) => {
+      if (isTransitioning || index === currentSlide) return
+      setIsTransitioning(true)
+
+      // Close doors
+      await Promise.all([
+        leftDoorControls.start({
+          rotateY: 0,
+          transition: { duration: 0.5, ease: "easeIn" },
+        }),
+        rightDoorControls.start({
+          rotateY: 0,
+          transition: { duration: 0.5, ease: "easeIn" },
+        }),
+      ])
+
+      setIsOpen(false)
+
+      // Wait for doors to close
+      await new Promise((resolve) => setTimeout(resolve, 400))
+
+      // Change content
+      setCurrentSlide(index)
+
+      // Light burst
+      setShowLight(true)
+
+      // Open doors again
+      await Promise.all([
+        leftDoorControls.start({
+          rotateY: -85,
+          transition: { duration: 0.6, ease: "easeOut" },
+        }),
+        rightDoorControls.start({
+          rotateY: 85,
+          transition: { duration: 0.6, ease: "easeOut" },
+        }),
+      ])
+
+      setIsOpen(true)
+      setTimeout(() => setShowLight(false), 600)
+      setIsTransitioning(false)
+    },
+    [isTransitioning, currentSlide, leftDoorControls, rightDoorControls]
   )
 
   // Handle scroll/swipe for navigation
@@ -293,16 +341,24 @@ export function TempleDoors() {
               {currentGod.description}
             </p>
 
-            {/* Slide indicator */}
-            <div className="flex gap-1.5 mt-3">
+            {/* Slide indicator - clickable dots */}
+            <div className="flex gap-2 mt-3">
               {godSlides.map((_, i) => (
-                <div
+                <button
                   key={i}
-                  className="w-1.5 h-1.5 rounded-full transition-all duration-300"
-                  style={{
-                    background: i === currentSlide ? "#daa520" : "rgba(218,165,32,0.3)",
-                    transform: i === currentSlide ? "scale(1.4)" : "scale(1)",
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    navigateToSlide(i)
                   }}
+                  className="rounded-full transition-all duration-300 cursor-pointer hover:opacity-80"
+                  style={{
+                    width: i === currentSlide ? "10px" : "6px",
+                    height: i === currentSlide ? "10px" : "6px",
+                    background: i === currentSlide ? "#FFD700" : "transparent",
+                    border: i === currentSlide ? "none" : "1.5px solid #daa520",
+                    transform: i === currentSlide ? "scale(1)" : "scale(1)",
+                  }}
+                  aria-label={`Go to ${godSlides[i].name}`}
                 />
               ))}
             </div>
