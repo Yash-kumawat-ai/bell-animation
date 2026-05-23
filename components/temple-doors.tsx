@@ -1,48 +1,76 @@
 "use client"
 
-import { useState, useCallback, useRef, useEffect, useMemo } from "react"
+import { useState, useCallback, useRef, useEffect } from "react"
 import { motion, AnimatePresence, useAnimation } from "framer-motion"
 
-interface ContentSlide {
+interface GodSlide {
   id: number
-  title: string
-  subtitle: string
+  name: string
+  mantra: string
   image: string
   description: string
 }
 
-const defaultSlides: ContentSlide[] = [
+const godSlides: GodSlide[] = [
   {
     id: 1,
-    title: "Om Namah Shivaya",
-    subtitle: "The Sacred Mantra",
-    image: "/images/puja-thali.png",
-    description: "Begin your spiritual journey with devotion and prayer",
+    name: "Lord Ganesha",
+    mantra: "Om Gan Ganapataye Namah",
+    image: "/images/god-ganesha.png",
+    description: "Remover of obstacles, Lord of new beginnings",
   },
   {
     id: 2,
-    title: "Jai Shree Ganesh",
-    subtitle: "Remover of Obstacles",
-    image: "/images/diya.png",
-    description: "Light the lamp of wisdom in your heart",
+    name: "Lord Shiva",
+    mantra: "Om Namah Shivaya",
+    image: "/images/god-shiva.png",
+    description: "The Supreme Being, destroyer of evil",
   },
   {
     id: 3,
-    title: "Har Har Mahadev",
-    subtitle: "The Divine Light",
-    image: "/images/puja-thali.png",
-    description: "Seek blessings for peace and prosperity",
+    name: "Lord Krishna",
+    mantra: "Hare Krishna Hare Rama",
+    image: "/images/god-krishna.png",
+    description: "Divine protector, embodiment of love and wisdom",
   },
   {
     id: 4,
-    title: "Jai Mata Di",
-    subtitle: "The Divine Mother",
-    image: "/images/diya.png",
-    description: "The eternal flame of devotion burns bright",
+    name: "Lord Hanuman",
+    mantra: "Jai Bajrang Bali",
+    image: "/images/god-hanuman.png",
+    description: "Symbol of strength, devotion, and courage",
+  },
+  {
+    id: 5,
+    name: "Lord Rama",
+    mantra: "Jai Shri Ram",
+    image: "/images/god-rama.png",
+    description: "The ideal man, embodiment of dharma",
+  },
+  {
+    id: 6,
+    name: "Goddess Durga",
+    mantra: "Jai Mata Di",
+    image: "/images/god-durga.png",
+    description: "Divine Mother, destroyer of evil forces",
+  },
+  {
+    id: 7,
+    name: "Goddess Lakshmi",
+    mantra: "Om Shreem Mahalakshmiyei Namah",
+    image: "/images/god-lakshmi.png",
+    description: "Goddess of wealth, fortune, and prosperity",
+  },
+  {
+    id: 8,
+    name: "Sai Baba",
+    mantra: "Om Sai Ram",
+    image: "/images/god-saibaba.png",
+    description: "Saint of Shirdi, embodiment of compassion",
   },
 ]
 
-export function TempleDoors({ slides = defaultSlides }: { slides?: ContentSlide[] }) {
+export function TempleDoors() {
   const [isOpen, setIsOpen] = useState(false)
   const [currentSlide, setCurrentSlide] = useState(0)
   const [isTransitioning, setIsTransitioning] = useState(false)
@@ -72,25 +100,6 @@ export function TempleDoors({ slides = defaultSlides }: { slides?: ContentSlide[
     setTimeout(() => setShowLight(false), 800)
   }, [isTransitioning, leftDoorControls, rightDoorControls])
 
-  const closeDoors = useCallback(async () => {
-    if (isTransitioning) return
-    setIsTransitioning(true)
-
-    await Promise.all([
-      leftDoorControls.start({
-        rotateY: 0,
-        transition: { duration: 0.8, ease: [0.25, 0.46, 0.45, 0.94] },
-      }),
-      rightDoorControls.start({
-        rotateY: 0,
-        transition: { duration: 0.8, ease: [0.25, 0.46, 0.45, 0.94] },
-      }),
-    ])
-
-    setIsOpen(false)
-    setIsTransitioning(false)
-  }, [isTransitioning, leftDoorControls, rightDoorControls])
-
   const navigateSlide = useCallback(
     async (direction: "next" | "prev") => {
       if (isTransitioning) return
@@ -100,23 +109,23 @@ export function TempleDoors({ slides = defaultSlides }: { slides?: ContentSlide[
       await Promise.all([
         leftDoorControls.start({
           rotateY: 0,
-          transition: { duration: 0.6, ease: "easeInOut" },
+          transition: { duration: 0.5, ease: "easeInOut" },
         }),
         rightDoorControls.start({
           rotateY: 0,
-          transition: { duration: 0.6, ease: "easeInOut" },
+          transition: { duration: 0.5, ease: "easeInOut" },
         }),
       ])
 
       setIsOpen(false)
 
-      // Wait a beat
-      await new Promise((resolve) => setTimeout(resolve, 300))
+      // Wait for doors to close
+      await new Promise((resolve) => setTimeout(resolve, 400))
 
       // Change content
       setCurrentSlide((prev) => {
-        if (direction === "next") return (prev + 1) % slides.length
-        return prev === 0 ? slides.length - 1 : prev - 1
+        if (direction === "next") return (prev + 1) % godSlides.length
+        return prev === 0 ? godSlides.length - 1 : prev - 1
       })
 
       // Light burst
@@ -126,11 +135,11 @@ export function TempleDoors({ slides = defaultSlides }: { slides?: ContentSlide[
       await Promise.all([
         leftDoorControls.start({
           rotateY: -75,
-          transition: { duration: 1, ease: [0.25, 0.46, 0.45, 0.94] },
+          transition: { duration: 0.8, ease: [0.25, 0.46, 0.45, 0.94] },
         }),
         rightDoorControls.start({
           rotateY: 75,
-          transition: { duration: 1, ease: [0.25, 0.46, 0.45, 0.94] },
+          transition: { duration: 0.8, ease: [0.25, 0.46, 0.45, 0.94] },
         }),
       ])
 
@@ -138,10 +147,10 @@ export function TempleDoors({ slides = defaultSlides }: { slides?: ContentSlide[
       setTimeout(() => setShowLight(false), 600)
       setIsTransitioning(false)
     },
-    [isTransitioning, leftDoorControls, rightDoorControls, slides.length]
+    [isTransitioning, leftDoorControls, rightDoorControls]
   )
 
-  // Handle scroll/swipe for shorts-like navigation
+  // Handle scroll/swipe for navigation
   useEffect(() => {
     const container = containerRef.current
     if (!container) return
@@ -149,7 +158,7 @@ export function TempleDoors({ slides = defaultSlides }: { slides?: ContentSlide[
     const handleWheel = (e: WheelEvent) => {
       e.preventDefault()
       const now = Date.now()
-      if (now - lastScrollTime.current < 2500) return
+      if (now - lastScrollTime.current < 2000) return
       lastScrollTime.current = now
 
       if (!isOpen) {
@@ -170,7 +179,7 @@ export function TempleDoors({ slides = defaultSlides }: { slides?: ContentSlide[
 
     const handleTouchEnd = (e: TouchEvent) => {
       const now = Date.now()
-      if (now - lastScrollTime.current < 2500) return
+      if (now - lastScrollTime.current < 2000) return
       lastScrollTime.current = now
 
       const deltaY = touchStartY.current - e.changedTouches[0].clientY
@@ -200,7 +209,7 @@ export function TempleDoors({ slides = defaultSlides }: { slides?: ContentSlide[
     }
   }, [isOpen, navigateSlide, openDoors])
 
-  const currentContent = slides[currentSlide]
+  const currentGod = godSlides[currentSlide]
 
   return (
     <div
@@ -231,47 +240,68 @@ export function TempleDoors({ slides = defaultSlides }: { slides?: ContentSlide[
           )}
         </AnimatePresence>
 
-        {/* Content area */}
+        {/* God image and content */}
         <AnimatePresence mode="wait">
           <motion.div
-            key={currentContent.id}
-            className="relative z-20 flex flex-col items-center gap-4 px-6 text-center"
+            key={currentGod.id}
+            className="relative z-20 flex flex-col items-center gap-2 px-4 text-center"
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -30 }}
             transition={{ duration: 0.5, delay: 0.3 }}
           >
-            <motion.img
-              src={currentContent.image}
-              alt={currentContent.title}
-              className="w-36 h-36 object-contain drop-shadow-lg"
+            {/* God Image */}
+            <motion.div
+              className="relative"
               animate={{
-                y: [0, -8, 0],
+                y: [0, -5, 0],
               }}
-              transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
-            />
+              transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
+            >
+              {/* Divine glow behind image */}
+              <div
+                className="absolute inset-0 -m-4 rounded-full blur-xl"
+                style={{
+                  background: "radial-gradient(circle, rgba(255,215,0,0.4) 0%, rgba(255,140,0,0.2) 50%, transparent 70%)",
+                }}
+              />
+              <img
+                src={currentGod.image}
+                alt={currentGod.name}
+                className="w-44 h-44 object-contain drop-shadow-2xl relative z-10"
+              />
+            </motion.div>
+
+            {/* God Name */}
             <h2
-              className="text-2xl font-bold tracking-wide"
+              className="text-xl font-bold tracking-wide mt-2"
               style={{ color: "#8B4513", textShadow: "0 0 20px rgba(255,215,0,0.5)" }}
             >
-              {currentContent.title}
+              {currentGod.name}
             </h2>
-            <p className="text-sm font-medium" style={{ color: "#b8860b" }}>
-              {currentContent.subtitle}
+
+            {/* Mantra */}
+            <p
+              className="text-sm font-semibold"
+              style={{ color: "#b8860b", fontStyle: "italic" }}
+            >
+              {currentGod.mantra}
             </p>
-            <p className="text-xs max-w-xs" style={{ color: "#a0522d" }}>
-              {currentContent.description}
+
+            {/* Description */}
+            <p className="text-xs max-w-xs mt-1" style={{ color: "#a0522d" }}>
+              {currentGod.description}
             </p>
 
             {/* Slide indicator */}
-            <div className="flex gap-2 mt-4">
-              {slides.map((_, i) => (
+            <div className="flex gap-1.5 mt-3">
+              {godSlides.map((_, i) => (
                 <div
                   key={i}
-                  className="w-2 h-2 rounded-full transition-all duration-300"
+                  className="w-1.5 h-1.5 rounded-full transition-all duration-300"
                   style={{
                     background: i === currentSlide ? "#daa520" : "rgba(218,165,32,0.3)",
-                    transform: i === currentSlide ? "scale(1.3)" : "scale(1)",
+                    transform: i === currentSlide ? "scale(1.4)" : "scale(1)",
                   }}
                 />
               ))}
@@ -327,7 +357,6 @@ export function TempleDoors({ slides = defaultSlides }: { slides?: ContentSlide[
             backgroundPosition: "left center",
           }}
         >
-          {/* Door edge shadow */}
           <div
             className="absolute top-0 right-0 w-4 h-full"
             style={{
@@ -358,7 +387,6 @@ export function TempleDoors({ slides = defaultSlides }: { slides?: ContentSlide[
             backgroundPosition: "right center",
           }}
         >
-          {/* Door edge shadow */}
           <div
             className="absolute top-0 left-0 w-4 h-full"
             style={{
@@ -383,7 +411,7 @@ export function TempleDoors({ slides = defaultSlides }: { slides?: ContentSlide[
         )}
       </AnimatePresence>
 
-      {/* Tap/scroll instruction */}
+      {/* Tap instruction */}
       <AnimatePresence>
         {!isOpen && !isTransitioning && (
           <motion.div
@@ -411,19 +439,19 @@ export function TempleDoors({ slides = defaultSlides }: { slides?: ContentSlide[
       <AnimatePresence>
         {isOpen && !isTransitioning && (
           <motion.div
-            className="absolute bottom-4 left-0 right-0 z-40 flex flex-col items-center"
+            className="absolute bottom-3 left-0 right-0 z-40 flex flex-col items-center"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ delay: 1 }}
+            transition={{ delay: 0.8 }}
           >
             <motion.div
-              animate={{ y: [0, 8, 0] }}
+              animate={{ y: [0, 6, 0] }}
               transition={{ duration: 1.5, repeat: Infinity }}
             >
               <svg
-                width="24"
-                height="24"
+                width="20"
+                height="20"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="#daa520"
@@ -436,7 +464,7 @@ export function TempleDoors({ slides = defaultSlides }: { slides?: ContentSlide[
               </svg>
             </motion.div>
             <p className="text-xs" style={{ color: "#daa520", textShadow: "0 1px 3px rgba(0,0,0,0.5)" }}>
-              Scroll for next
+              Scroll for next darshan
             </p>
           </motion.div>
         )}
